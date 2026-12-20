@@ -61,3 +61,7 @@ the DOSBox OPL emulator, as an AdLib / Sound Blaster played them.
 DOOM's source (doomgeneric, Chocolate Doom) is GPL-2.0-or-later
 (`third_party/doomgeneric/LICENSE`); the CrossPad parts are GPL-3.0-or-later.
 `data/doom1.wad` is id Software's shareware episode, distributed unmodified.
+
+## Changelog
+
+- **0.1.0**: first version

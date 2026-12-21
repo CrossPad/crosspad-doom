@@ -15,6 +15,7 @@
 #if USE_LVGL
 
 #include <atomic>
+#include "crosspad-gui/design/cp_scale.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -470,7 +471,7 @@ lv_obj_t* lv_CreateDoom(lv_obj_t* parent, App* app) {
     }
     if (!s_doomTask) {
         lv_obj_update_layout(parent);
-        const int32_t h = lv_obj_get_content_height(parent);
+        const int32_t h = cp_unscale(lv_obj_get_content_height(parent));
         s_outH = h >= static_cast<int32_t>(kTallH) ? kTallH : h > static_cast<int32_t>(CPDOOM_H) ? h : CPDOOM_H;
     }
     s_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
@@ -482,6 +483,13 @@ lv_obj_t* lv_CreateDoom(lv_obj_t* parent, App* app) {
     s_dsc.data_size = CPDOOM_W * s_outH * sizeof(uint16_t);
     s_image = lv_image_create(s_root);
     lv_image_set_src(s_image, &s_dsc);
+    if (cp_ui_scale() != 1.0f) {
+        // A display with more pixels: the frame over the whole area, every
+        // DOOM pixel the same square.
+        lv_obj_set_size(s_image, LV_PCT(100), LV_PCT(100));
+        lv_image_set_inner_align(s_image, LV_IMAGE_ALIGN_CONTAIN);
+        lv_image_set_antialias(s_image, false);
+    }
     lv_obj_center(s_image);
 
     /* The encoder's group: one object always in edit mode, so a turn is a

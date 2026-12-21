@@ -64,4 +64,5 @@ DOOM's source (doomgeneric, Chocolate Doom) is GPL-2.0-or-later
 
 ## Changelog
 
+- **0.2.0**: sharp at any window size on the PC simulator (`--hires`)
 - **0.1.0**: first version

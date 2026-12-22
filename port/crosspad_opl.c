@@ -49,7 +49,8 @@ static opl_callback_queue_t *callback_queue;
 // Mutex used to control access to the callback queue.
 static void *callback_queue_mutex = NULL;
 
-// Current time, in us since startup:
+// Current time, in us since startup; the audio thread's, others look under
+// callback_queue_mutex:
 static uint64_t current_time;
 
 // If non-zero, playback is currently paused.
@@ -244,16 +245,21 @@ static int OPL_CrossPad_Init(unsigned int port_base)
 static unsigned int OPL_CrossPad_PortRead(opl_port_t port)
 {
     unsigned int result = 0;
+    uint64_t now;
 
     (void) port;
 
-    if (timer1.enabled && current_time > timer1.expire_time)
+    cpdoom_mutex_lock(callback_queue_mutex);
+    now = current_time;
+    cpdoom_mutex_unlock(callback_queue_mutex);
+
+    if (timer1.enabled && now > timer1.expire_time)
     {
         result |= 0x80;   // Either have expired
         result |= 0x40;   // Timer 1 has expired
     }
 
-    if (timer2.enabled && current_time > timer2.expire_time)
+    if (timer2.enabled && now > timer2.expire_time)
     {
         result |= 0x80;   // Either have expired
         result |= 0x20;   // Timer 2 has expired
@@ -272,8 +278,10 @@ static void OPLTimer_CalculateEndTime(opl_timer_t *timer)
     if (timer->enabled)
     {
         tics = 0x100 - timer->value;
+        cpdoom_mutex_lock(callback_queue_mutex);
         timer->expire_time = current_time
                            + ((uint64_t) tics * OPL_SECOND) / timer->rate;
+        cpdoom_mutex_unlock(callback_queue_mutex);
     }
 }
 
@@ -360,7 +368,9 @@ static void OPL_CrossPad_Unlock(void)
 
 static void OPL_CrossPad_SetPaused(int paused)
 {
+    cpdoom_mutex_lock(callback_queue_mutex);
     opl_paused = paused;
+    cpdoom_mutex_unlock(callback_queue_mutex);
 }
 
 static void OPL_CrossPad_AdjustCallbacks(float factor)

@@ -16,6 +16,7 @@
 
 #include <atomic>
 #include "crosspad-gui/design/cp_scale.h"
+#include "crosspad-gui/components/nav_group.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -330,14 +331,12 @@ lv_obj_t* s_root = nullptr;
 lv_obj_t* s_image = nullptr;
 lv_obj_t* s_message = nullptr;
 lv_group_t* s_group = nullptr;
-lv_group_t* s_prevGroup = nullptr;
 lv_timer_t* s_frameTimer = nullptr;
 uint32_t s_backToken = 0;
 bool s_fatal = false;
 
 SemaphoreHandle_t s_quitAnswer = nullptr;
 
-lv_indev_t* navEncoder() { return crosspad_gui::getGuiPlatform().getNavigationEncoder(); }
 
 void showMessage(const char* text) {
     if (!s_root) return;
@@ -495,14 +494,10 @@ lv_obj_t* lv_CreateDoom(lv_obj_t* parent, App* app) {
     /* The encoder's group: one object always in edit mode, so a turn is a
      * key here rather than a move of focus. Scrollable, so LVGL counts it
      * editable; it has nothing to scroll. */
-    s_group = lv_group_create();
+    s_group = crosspad_gui::nav_group_open();
     lv_group_add_obj(s_group, s_image);
     lv_obj_add_event_cb(s_image, onEncoderKey, static_cast<lv_event_code_t>(LV_EVENT_KEY | LV_EVENT_PREPROCESS),
                         nullptr);
-    if (lv_indev_t* nav = navEncoder()) {
-        s_prevGroup = lv_indev_get_group(nav);
-        lv_indev_set_group(nav, s_group);
-    }
     lv_group_focus_obj(s_image);
     lv_group_set_editing(s_group, true);
 
@@ -525,11 +520,7 @@ void lv_DestroyDoom(lv_obj_t* root) {
     }
     crosspad_gui::ui_back_remove(s_backToken);
     s_backToken = 0;
-    if (lv_indev_t* nav = navEncoder()) lv_indev_restore_group(nav, s_prevGroup);
-    if (s_group) {
-        lv_group_delete(s_group);
-        s_group = nullptr;
-    }
+    crosspad_gui::nav_group_close(s_group);
     s_image = nullptr;
     s_message = nullptr;
     s_root = nullptr;

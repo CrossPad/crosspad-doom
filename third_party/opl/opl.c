@@ -17,6 +17,7 @@
 
 #include "config.h"
 
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>   /* crosspad: SDL.h brought it in */
@@ -382,7 +383,7 @@ void OPL_Unlock(void)
 
 #define OPL_DELAY_GIVE_UP_MS 500
 
-static volatile int delay_finished;
+static atomic_int delay_finished;
 
 static void DelayCallback(void *unused)
 {

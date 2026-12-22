@@ -1,7 +1,7 @@
 {
   "name": "DOOM",
   "id": "doom",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DOOM (doomgeneric) on the pads, the encoder and the panel; the one app of the doom firmware kit",
   "category": "games",
   "icon": "doom.png",
@@ -15,9 +15,10 @@
   ],
   "requires": {
     "crosspad-core": ">=2.0.0,<3.0.0",
-    "crosspad-gui": ">=2.0.0,<3.0.0"
+    "crosspad-gui": ">=2.25.0,<3.0.0"
   },
   "changelog": [
+    "0.2.0: the frame fills the area it gets in square pixels, so on the PC simulator it is drawn at the window's own resolution (--hires); nothing changes at 320x240. Requires gui 2.25.",
     "0.1.0: DOOM as a CrossPad app: frame, pads, encoder, power menu, sound effects through the audio module, Quit back to the other firmware slot"
   ]
 }

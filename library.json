@@ -1,6 +1,6 @@
 {
     "name": "crosspad-doom",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "license": "GPL-3.0-or-later",
     "description": "DOOM (doomgeneric) on the pads, the encoder and the panel; the one app of the doom firmware kit",
     "keywords": [
@@ -12,7 +12,7 @@
     ],
     "dependencies": {
         "crosspad-core": ">=2.0.0,<3.0.0",
-        "crosspad-gui": ">=2.0.0,<3.0.0"
+        "crosspad-gui": ">=2.25.0,<3.0.0"
     },
     "build": {
         "appLibrary": true

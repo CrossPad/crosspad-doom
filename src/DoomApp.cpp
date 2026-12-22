@@ -15,6 +15,8 @@
 #if USE_LVGL
 
 #include <atomic>
+#include "crosspad-gui/design/cp_scale.h"
+#include "crosspad-gui/components/nav_group.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -329,14 +331,12 @@ lv_obj_t* s_root = nullptr;
 lv_obj_t* s_image = nullptr;
 lv_obj_t* s_message = nullptr;
 lv_group_t* s_group = nullptr;
-lv_group_t* s_prevGroup = nullptr;
 lv_timer_t* s_frameTimer = nullptr;
 uint32_t s_backToken = 0;
 bool s_fatal = false;
 
 SemaphoreHandle_t s_quitAnswer = nullptr;
 
-lv_indev_t* navEncoder() { return crosspad_gui::getGuiPlatform().getNavigationEncoder(); }
 
 void showMessage(const char* text) {
     if (!s_root) return;
@@ -470,7 +470,7 @@ lv_obj_t* lv_CreateDoom(lv_obj_t* parent, App* app) {
     }
     if (!s_doomTask) {
         lv_obj_update_layout(parent);
-        const int32_t h = lv_obj_get_content_height(parent);
+        const int32_t h = cp_unscale(lv_obj_get_content_height(parent));
         s_outH = h >= static_cast<int32_t>(kTallH) ? kTallH : h > static_cast<int32_t>(CPDOOM_H) ? h : CPDOOM_H;
     }
     s_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
@@ -482,19 +482,22 @@ lv_obj_t* lv_CreateDoom(lv_obj_t* parent, App* app) {
     s_dsc.data_size = CPDOOM_W * s_outH * sizeof(uint16_t);
     s_image = lv_image_create(s_root);
     lv_image_set_src(s_image, &s_dsc);
+    if (cp_ui_scale() != 1.0f) {
+        // A display with more pixels: the frame over the whole area, every
+        // DOOM pixel the same square.
+        lv_obj_set_size(s_image, LV_PCT(100), LV_PCT(100));
+        lv_image_set_inner_align(s_image, LV_IMAGE_ALIGN_CONTAIN);
+        lv_image_set_antialias(s_image, false);
+    }
     lv_obj_center(s_image);
 
     /* The encoder's group: one object always in edit mode, so a turn is a
      * key here rather than a move of focus. Scrollable, so LVGL counts it
      * editable; it has nothing to scroll. */
-    s_group = lv_group_create();
+    s_group = crosspad_gui::nav_group_open();
     lv_group_add_obj(s_group, s_image);
     lv_obj_add_event_cb(s_image, onEncoderKey, static_cast<lv_event_code_t>(LV_EVENT_KEY | LV_EVENT_PREPROCESS),
                         nullptr);
-    if (lv_indev_t* nav = navEncoder()) {
-        s_prevGroup = lv_indev_get_group(nav);
-        lv_indev_set_group(nav, s_group);
-    }
     lv_group_focus_obj(s_image);
     lv_group_set_editing(s_group, true);
 
@@ -517,11 +520,7 @@ void lv_DestroyDoom(lv_obj_t* root) {
     }
     crosspad_gui::ui_back_remove(s_backToken);
     s_backToken = 0;
-    if (lv_indev_t* nav = navEncoder()) lv_indev_restore_group(nav, s_prevGroup);
-    if (s_group) {
-        lv_group_delete(s_group);
-        s_group = nullptr;
-    }
+    crosspad_gui::nav_group_close(s_group);
     s_image = nullptr;
     s_message = nullptr;
     s_root = nullptr;
